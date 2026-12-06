@@ -1,0 +1,38 @@
+name: API tests
+
+on:
+  push:                  # every push triggers the pipeline
+  workflow_dispatch:     # lets you start it by hand from the Actions tab
+  schedule:
+    - cron: '0 22 * * *' # GitHub uses UTC: 22:00 UTC = 00:00 (midnight) in South Africa
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run API tests
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: mvn -B test
+
+      - name: Build HTML report
+        if: always()
+        run: mvn -B surefire-report:report-only
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: |
+            target/surefire-reports/
+            target/site/
